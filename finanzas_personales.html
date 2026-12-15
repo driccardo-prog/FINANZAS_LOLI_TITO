@@ -148,32 +148,33 @@ const DATA = {
   meses:[
     { id:"dic", nombre:"Diciembre 2026", parcial:true, ingreso:3100000, aporte:1000000, usdAhorro:14300,
       gastos:[
-        {c:"Rappi (27/11 · grande)","cat":"Delivery",m:160063,uni:true},
+        {c:"Salidas con amigas (neto: pagaste $312.803 − te devolvieron $190.394)","cat":"Salidas amigas",m:122409},
         {c:"Rappi","cat":"Delivery",m:44554},
         {c:"Rappi","cat":"Delivery",m:30949},
         {c:"Rappi","cat":"Delivery",m:21220},
-        {c:"Buke Golf (Visa · pend.)","cat":"Otros",m:135910,uni:true},
-        {c:"Mercado Libre + Odisea (dic)","cat":"Compras",m:109381},
-        {c:"Rancho Cavalier","cat":"Salidas",m:45000},
-        {c:"Tiendanube (compra online)","cat":"Compras",m:30939},
+        {c:"Regalo Tito · Buke Golf","cat":"Regalos",m:135910,uni:true},
+        {c:"Mercado Libre + Odisea (a identificar)","cat":"Compras",m:109381},
+        {c:"Regalo · Rancho Cavalier","cat":"Regalos",m:45000,uni:true},
         {c:"Deco Arco Iris (cuota)","cat":"Hogar",m:29999},
         {c:"La Mansa (Visa · pend.)","cat":"Salidas",m:22667},
         {c:"Locale","cat":"Salidas",m:26000},
         {c:"Cuervo Café","cat":"Cafecito",m:18500},
-        {c:"Paymovil zhang qunying","cat":"Compras",m:17480},
+        {c:"Paymovil zhang qunying (a identificar)","cat":"Compras",m:17480},
         {c:"Librería Distribuidora","cat":"Compras",m:8700},
         {c:"Shell (nafta)","cat":"Transporte",m:7800},
         {c:"Bourbon","cat":"Cafecito",m:6000},
       ],
       usd:[ {c:"Apple.com (suscripción)",u:11} ],
       ahorro:[ {c:"Allaria (dólares, total)",u:14300} ],
+      emprendimiento:[ {c:"Tiendanube",m:30939}, {c:"Paperland (bolsas)",m:38687} ],
     },
   ]
 };
 
 const CAT_COLOR={Viajes:"#d4a53a",Ropa:"#c2556b",Salidas:"#e0894a",Supermercado:"#3b82c4",
   Salud:"#cf6f8a",Transporte:"#4aa3a0",Compras:"#7a6fc0",Suscripciones:"#8a8f98",
-  Cafecito:"#a9772f",Belleza:"#b07d56",Delivery:"#d4674f",Hogar:"#6aa6ae",Otros:"#b9bdc2"};
+  Cafecito:"#a9772f",Belleza:"#b07d56",Delivery:"#d4674f",Hogar:"#6aa6ae",
+  Regalos:"#b5476b","Salidas amigas":"#e0894a",Emprendimiento:"#5a8f6a",Otros:"#b9bdc2"};
 
 const nf=new Intl.NumberFormat("es-AR",{maximumFractionDigits:0});
 const money=n=>"$"+nf.format(Math.round(n));
@@ -212,6 +213,7 @@ function monthHTML(m){
   const P=DATA.patrimonio||{ahorros:[],deudas:[]};
   const ahoUsd=sum(P.ahorros.filter(x=>x.u).map(x=>x.u)), ahoArs=sum(P.ahorros.filter(x=>x.m).map(x=>x.m));
   const deuUsd=sum(P.deudas.filter(x=>x.u).map(x=>x.u)), deuArs=sum(P.deudas.filter(x=>x.m).map(x=>x.m));
+  const emprend=m.emprendimiento||[], emprendT=sum(emprend.map(x=>x.m));
   const baseG=baseGasto();
   const quedaProy=m.ingreso-m.aporte-baseG;
 
@@ -265,6 +267,12 @@ function monthHTML(m){
       </div>
       <div class="usdbox" style="background:var(--accent-soft)">Neto en dólares: <b style="color:var(--accent)">${usd(ahoUsd-deuUsd)}</b> (U$S ${nf.format(ahoUsd)} ahorro − U$S ${nf.format(deuUsd)} que le debés a Tito)${deuArs?` · además le debés <b style="color:var(--bad)">${money(deuArs)}</b> en pesos`:""}.</div>
     </div>
+
+    ${emprend.length?`<div class="card" style="margin-top:16px">
+      <h3>Emprendimiento <span class="tot num">${money(emprendT)}</span></h3>
+      <p class="lead">Gastos del negocio, separados de lo personal (no cuentan en "lo que me queda"). Pasame los ingresos del negocio si querés verlo completo.</p>
+      <div class="kv">${emprend.map(a=>`<div class="r"><span class="lab">${a.c}</span><span class="val">${money(a.m)}</span></div>`).join("")}</div>
+    </div>`:""}
 
     <div class="proj">
       <div class="proj-h">💡 El mes que viene</div>
