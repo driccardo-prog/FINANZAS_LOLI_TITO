@@ -141,26 +141,39 @@ table.mt th{color:var(--muted);font-weight:600;font-size:.74rem;text-transform:u
 const DATA = {
   ingreso:3100000,
   aporteComun:1000000,
+  patrimonio:{
+    ahorros:[ {c:"Allaria (dólares)",u:14300} ],
+    deudas:[ {c:"A Tito (pesos)",m:800000}, {c:"A Tito (dólares, en cuotas)",u:10000} ],
+  },
   meses:[
-    { id:"ej", nombre:"Ejemplo", ejemplo:true, ingreso:3100000, aporte:1000000, usdAhorro:5000,
+    { id:"dic", nombre:"Diciembre 2026", parcial:true, ingreso:3100000, aporte:1000000, usdAhorro:14300,
       gastos:[
-        {c:"Zara / ropa","cat":"Ropa",m:120000},
-        {c:"Salidas y restaurantes","cat":"Salidas",m:95000},
-        {c:"Farmacia","cat":"Salud",m:30000},
-        {c:"MercadoLibre (compras)","cat":"Compras",m:45000},
-        {c:"Spotify + apps","cat":"Suscripciones",m:15000},
-        {c:"Uber / transporte","cat":"Transporte",m:25000},
-        {c:"Peluquería","cat":"Belleza",m:40000},
+        {c:"Rappi (27/11 · grande)","cat":"Delivery",m:160063,uni:true},
+        {c:"Rappi","cat":"Delivery",m:44554},
+        {c:"Rappi","cat":"Delivery",m:30949},
+        {c:"Rappi","cat":"Delivery",m:21220},
+        {c:"Buke Golf (Visa · pend.)","cat":"Otros",m:135910,uni:true},
+        {c:"Mercado Libre + Odisea (dic)","cat":"Compras",m:109381},
+        {c:"Rancho Cavalier","cat":"Salidas",m:45000},
+        {c:"Tiendanube (compra online)","cat":"Compras",m:30939},
+        {c:"Deco Arco Iris (cuota)","cat":"Hogar",m:29999},
+        {c:"La Mansa (Visa · pend.)","cat":"Salidas",m:22667},
+        {c:"Locale","cat":"Salidas",m:26000},
+        {c:"Cuervo Café","cat":"Cafecito",m:18500},
+        {c:"Paymovil zhang qunying","cat":"Compras",m:17480},
+        {c:"Librería Distribuidora","cat":"Compras",m:8700},
+        {c:"Shell (nafta)","cat":"Transporte",m:7800},
+        {c:"Bourbon","cat":"Cafecito",m:6000},
       ],
-      usd:[ {c:"Viaje (hotel + varios)",u:450} ],
-      ahorro:[ {c:"Fondo Super Ahorro (Santander)",m:1200000}, {c:"Dólares comprados","u":1000} ],
+      usd:[ {c:"Apple.com (suscripción)",u:11} ],
+      ahorro:[ {c:"Allaria (dólares, total)",u:14300} ],
     },
   ]
 };
 
 const CAT_COLOR={Viajes:"#d4a53a",Ropa:"#c2556b",Salidas:"#e0894a",Supermercado:"#3b82c4",
   Salud:"#cf6f8a",Transporte:"#4aa3a0",Compras:"#7a6fc0",Suscripciones:"#8a8f98",
-  Cafecito:"#a9772f",Belleza:"#b07d56",Otros:"#b9bdc2"};
+  Cafecito:"#a9772f",Belleza:"#b07d56",Delivery:"#d4674f",Hogar:"#6aa6ae",Otros:"#b9bdc2"};
 
 const nf=new Intl.NumberFormat("es-AR",{maximumFractionDigits:0});
 const money=n=>"$"+nf.format(Math.round(n));
@@ -196,6 +209,9 @@ function monthHTML(m){
   const ahorroUsd=sum((m.ahorro||[]).filter(x=>x.u).map(x=>x.u));
   const usdGasto=sum((m.usd||[]).map(x=>x.u));
   const cats=aggCat(m.gastos);
+  const P=DATA.patrimonio||{ahorros:[],deudas:[]};
+  const ahoUsd=sum(P.ahorros.filter(x=>x.u).map(x=>x.u)), ahoArs=sum(P.ahorros.filter(x=>x.m).map(x=>x.m));
+  const deuUsd=sum(P.deudas.filter(x=>x.u).map(x=>x.u)), deuArs=sum(P.deudas.filter(x=>x.m).map(x=>x.m));
   const baseG=baseGasto();
   const quedaProy=m.ingreso-m.aporte-baseG;
 
@@ -205,7 +221,7 @@ function monthHTML(m){
   if(ahorroArs||ahorroUsd) ins.push({cls:"good",html:`Este mes ahorraste/invertiste <b>${money(ahorroArs)}</b>${ahorroUsd?` + <b>${usd(ahorroUsd)}</b>`:""}.`});
 
   return `<section class="month" id="m-${m.id}" role="tabpanel">
-    ${m.ejemplo?`<div class="banner">👋 Estos son <b>números de ejemplo</b> para que veas el formato. Mandame tu <b>Visa 4481 + Mercado Pago + Allaria+</b> de un mes y lo reemplazo por lo tuyo real.</div>`:""}
+    ${m.parcial?`<div class="banner">📋 Diciembre <b>parcial</b>: cargué tus consumos claros de Visa 4481 + Mercado Pago. Faltan ordenar las <b>transferencias con gente</b> (parece un gasto grupal que organizaste) — decime qué son y las sumo o las dejo afuera.</div>`:""}
     <div class="tiles">
       <div class="tile hero"><div class="k">Me queda (libre)</div><div class="v">${money(queda)}</div>
         <div class="d">después de aportar y gastar</div></div>
@@ -234,6 +250,20 @@ function monthHTML(m){
         </div>
         <div class="usdbox">💵 <b>Dólares</b> — gastaste <b>${usd(usdGasto)}</b> este mes${m.usdAhorro?` · ahorros en USD: <b>${usd(m.usdAhorro)}</b>`:""}. Los dólares se tratan aparte (salen de tus ahorros en USD, no de los pesos).</div>
       </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h3>Patrimonio · ahorros y deudas</h3>
+      <p class="lead">Tu foto actual (no es de este mes puntual).</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div><div class="sec-h" style="margin-top:0;color:var(--good)">Ahorros</div><div class="kv">
+          ${P.ahorros.map(a=>`<div class="r"><span class="lab">${a.c}</span><span class="val usd">${a.u?usd(a.u):money(a.m)}</span></div>`).join("")||'<div class="r"><span class="lab">—</span><span class="val">—</span></div>'}
+        </div></div>
+        <div><div class="sec-h" style="margin-top:0;color:var(--bad)">Deudas (a Tito)</div><div class="kv">
+          ${P.deudas.map(a=>`<div class="r"><span class="lab">${a.c}</span><span class="val" style="color:var(--bad)">${a.u?usd(a.u):money(a.m)}</span></div>`).join("")||'<div class="r"><span class="lab">—</span><span class="val">—</span></div>'}
+        </div></div>
+      </div>
+      <div class="usdbox" style="background:var(--accent-soft)">Neto en dólares: <b style="color:var(--accent)">${usd(ahoUsd-deuUsd)}</b> (U$S ${nf.format(ahoUsd)} ahorro − U$S ${nf.format(deuUsd)} que le debés a Tito)${deuArs?` · además le debés <b style="color:var(--bad)">${money(deuArs)}</b> en pesos`:""}.</div>
     </div>
 
     <div class="proj">
