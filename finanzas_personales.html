@@ -54,6 +54,7 @@ section.month.active{display:block;animation:fade .25s ease}
 @media(max-width:760px){.tiles{grid-template-columns:repeat(2,1fr)}}
 .tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:15px 16px;box-shadow:var(--shadow)}
 .tile.hero{grid-column:span 2;background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 70%,var(--gold)));border:none;color:#fff}
+.tile.hero.neg{background:linear-gradient(135deg,var(--bad),color-mix(in srgb,var(--bad) 72%,#000))}
 :root[data-theme="dark"] .tile.hero,:root:not([data-theme="light"]) .tile.hero{color:#15181d}
 @media(max-width:760px){.tile.hero{grid-column:span 2}}
 .tile .k{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;font-weight:600;opacity:.85}
@@ -168,6 +169,7 @@ const DATA = {
       usd:[ {c:"Apple.com (suscripción)",u:11} ],
       ahorro:[ {c:"Allaria (dólares, total)",u:14300} ],
       emprendimiento:[ {c:"Taller cuero carteras (Ale Aguirre)",m:620000}, {c:"Paperland (bolsas)",m:38687}, {c:"Tiendanube",m:30939}, {c:"Flete (Joni Gallardo)",m:50000} ],
+      prestamo:[ {c:"Tito (pesos)",m:800000}, {c:"Tito (dólares)",u:10000} ],
     },
   ]
 };
@@ -215,29 +217,37 @@ function monthHTML(m){
   const ahoUsd=sum(P.ahorros.filter(x=>x.u).map(x=>x.u)), ahoArs=sum(P.ahorros.filter(x=>x.m).map(x=>x.m));
   const deuUsd=sum(P.deudas.filter(x=>x.u).map(x=>x.u)), deuArs=sum(P.deudas.filter(x=>x.m).map(x=>x.m));
   const emprend=m.emprendimiento||[], emprendT=sum(emprend.map(x=>x.m));
+  const prestamo=m.prestamo||[], presArs=sum(prestamo.filter(x=>x.m).map(x=>x.m)), presUsd=sum(prestamo.filter(x=>x.u).map(x=>x.u));
+  const resultado=m.ingreso-m.aporte-gastos-emprendT;
+  const neg=resultado<0;
   const baseG=baseGasto();
   const quedaProy=m.ingreso-m.aporte-baseG;
 
   const ins=[];
-  ins.push(`De tu ingreso de <b>${money(m.ingreso)}</b>, el aporte a la pareja (<b>${money(m.aporte)}</b>) y tus gastos (<b>${money(gastos)}</b>) te dejan <b>${money(queda)}</b> libres.`);
-  if(cats[0]) ins.push(`Tu gasto personal más alto fue <b>${cats[0].k}</b>: <b>${money(cats[0].v)}</b>.`);
-  if(ahorroArs||ahorroUsd) ins.push({cls:"good",html:`Este mes ahorraste/invertiste <b>${money(ahorroArs)}</b>${ahorroUsd?` + <b>${usd(ahorroUsd)}</b>`:""}.`});
+  if(neg) ins.push({cls:"bad",html:`Este mes gastaste <b>más de lo que entró</b>: ingreso ${money(m.ingreso)} contra ${money(m.aporte+gastos+emprendT)} (aporte + gastos + negocio). Quedaste en <b>${money(resultado)}</b>.`});
+  else ins.push(`De tu ingreso de <b>${money(m.ingreso)}</b>, el aporte (<b>${money(m.aporte)}</b>), tus gastos (<b>${money(gastos)}</b>) y el negocio (<b>${money(emprendT)}</b>) te dejan <b>${money(resultado)}</b>.`);
+  if(presArs||presUsd) ins.push({cls:"bad",html:`Para cubrirlo le pediste prestado a Tito <b>${money(presArs)}</b>${presUsd?` + <b>${usd(presUsd)}</b>`:""} (por eso la deuda). Son las transferencias de Ernesto Allaria del 11/12.`});
+  const uni=sum(m.gastos.filter(x=>x.uni).map(x=>x.m));
+  if(uni>0) ins.push({cls:"good",html:`Pero <b>${money(uni)}</b> fueron gastos de una sola vez (regalos de navidad, cortinas). Un mes normal, sin eso, te quedarían libres <b>~${money(quedaProy)}</b>.`});
+  if(cats[0]) ins.push(`Tu gasto más alto fue <b>${cats[0].k}</b>: <b>${money(cats[0].v)}</b>.`);
 
   return `<section class="month" id="m-${m.id}" role="tabpanel">
     ${m.parcial?`<div class="banner">📋 Diciembre <b>parcial</b>: cargué tus consumos claros de Visa 4481 + Mercado Pago. Faltan ordenar las <b>transferencias con gente</b> (parece un gasto grupal que organizaste) — decime qué son y las sumo o las dejo afuera.</div>`:""}
     <div class="tiles">
-      <div class="tile hero"><div class="k">Me queda (libre)</div><div class="v">${money(queda)}</div>
-        <div class="d">después de aportar y gastar</div></div>
+      <div class="tile hero${neg?" neg":""}"><div class="k">${neg?"Te faltó este mes":"Me queda (libre)"}</div><div class="v">${money(resultado)}</div>
+        <div class="d">${neg?"gastaste más de lo que entró":"después de aportar y gastar"}</div></div>
       <div class="tile"><div class="k">Ingreso</div><div class="v">${money(m.ingreso)}</div><div class="d">neto en mano</div></div>
-      <div class="tile"><div class="k">Gastos personales</div><div class="v">${money(gastos)}</div><div class="d">Visa + MP + Allaria</div></div>
+      <div class="tile"><div class="k">Gastos + negocio</div><div class="v">${money(gastos+emprendT)}</div><div class="d">personal ${money(gastos)} · negocio ${money(emprendT)}</div></div>
     </div>
 
     <div class="flow">
       <span class="it">${money(m.ingreso)}<small>ingreso</small></span><span class="op">−</span>
       <span class="it">${money(m.aporte)}<small>aporte pareja</small></span><span class="op">−</span>
-      <span class="it">${money(gastos)}<small>gastos</small></span><span class="op">=</span>
-      <span class="res">${money(queda)} <small style="font-weight:400;color:var(--muted)">libre</small></span>
+      <span class="it">${money(gastos)}<small>gastos</small></span><span class="op">−</span>
+      <span class="it">${money(emprendT)}<small>negocio</small></span><span class="op">=</span>
+      <span class="res" style="${neg?"color:var(--bad)":""}">${money(resultado)} <small style="font-weight:400;color:var(--muted)">${neg?"en rojo":"libre"}</small></span>
     </div>
+    ${(presArs||presUsd)?`<div class="usdbox" style="background:var(--bad-bg)">🆘 Para cerrar el mes le pediste prestado a <b>Tito</b>: <b style="color:var(--bad)">${money(presArs)}${presUsd?" + "+usd(presUsd):""}</b>. Quedó como deuda (ver Patrimonio abajo).</div>`:""}
 
     <div class="cols">
       <div class="card">
