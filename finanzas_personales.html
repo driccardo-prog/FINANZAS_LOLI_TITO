@@ -146,6 +146,7 @@ const DATA = {
     ahorros:[ {c:"Allaria (dólares)",u:14300} ],
     deudas:[ {c:"A Tito (pesos)",m:800000}, {c:"A Tito (dólares, en cuotas)",u:10000} ],
   },
+  plan:{ arsTotal:800000, usdTotal:10000, usdAdelanto:4000, usdCuota:500, rate:1550 },
   meses:[
     { id:"dic", nombre:"Diciembre 2026", parcial:true, ingreso:3100000, aporte:1000000, usdAhorro:14300,
       gastos:[
@@ -278,6 +279,19 @@ function monthHTML(m){
       </div>
       <div class="usdbox" style="background:var(--accent-soft)">Neto en dólares: <b style="color:var(--accent)">${usd(ahoUsd-deuUsd)}</b> (U$S ${nf.format(ahoUsd)} ahorro − U$S ${nf.format(deuUsd)} que le debés a Tito)${deuArs?` · además le debés <b style="color:var(--bad)">${money(deuArs)}</b> en pesos`:""}.</div>
     </div>
+
+    ${DATA.plan?(()=>{const PL=DATA.plan;const resto=PL.usdTotal-PL.usdAdelanto;const nc=Math.ceil(resto/PL.usdCuota);const cuotaArs=PL.usdCuota*PL.rate;const alAllaria=14300-PL.usdAdelanto;return `<div class="card" style="margin-top:16px;border:1px solid var(--accent)">
+      <h3>🎯 Plan para devolverle a Tito</h3>
+      <p class="lead">Lo que elegiste: cuota de U$S ${PL.usdCuota}/mes y adelantar una parte con Allaria. Ajustable cuando quieras.</p>
+      <div class="kv">
+        <div class="r"><span class="lab"><b>Deuda en pesos</b> · devolvé en enero (de tu excedente)</span><span class="val">${money(PL.arsTotal)}</span></div>
+        <div class="r"><span class="lab">Adelanto en dólares con Allaria (ahora)</span><span class="val usd">${usd(PL.usdAdelanto)}</span></div>
+        <div class="r"><span class="lab">Te queda en Allaria</span><span class="val usd">${usd(alAllaria)}</span></div>
+        <div class="r"><span class="lab">Resto a pagar: ${nc} cuotas de U$S ${PL.usdCuota}</span><span class="val usd">${usd(resto)}</span></div>
+        <div class="r"><span class="lab">Cuota mensual (~$${nf.format(PL.rate)}/USD)</span><span class="val">~${money(cuotaArs)}</span></div>
+      </div>
+      <div class="usdbox" style="background:var(--accent-soft)">Con tu excedente de un mes normal (~${money(baseG?m.ingreso-m.aporte-baseG:1634341)}) la cuota de ~${money(cuotaArs)} entra holgada y te siguen quedando ~${money((m.ingreso-m.aporte-baseG)-cuotaArs)} para vos. La deuda en dólares queda saldada en <b>${nc} meses</b>.</div>
+    </div>`;})():""}
 
     ${emprend.length?`<div class="card" style="margin-top:16px">
       <h3>Emprendimiento <span class="tot num">${money(emprendT)}</span></h3>
