@@ -1,0 +1,280 @@
+<title>Mis Finanzas · Dolores</title>
+<meta name="description" content="Dashboard de finanzas personales: ingreso, gastos, lo que queda y ahorro">
+<style>
+/* Layout: header sticky con pestañas por mes; por mes: tiles (ingreso/gastos/aporte/queda), flujo, gastos por categoría, USD + ahorro, proyección. */
+:root{
+  --bg:#f4f2ee; --surface:#ffffff; --surface-2:#faf8f4; --fg:#20242b; --muted:#6b7280;
+  --line:#e4e0d8; --accent:#6b4e9e; --accent-soft:#e7def3; --gold:#b4842f;
+  --good:#1f7a5a; --good-bg:#dff0e6; --bad:#b4453a; --bad-bg:#f6dedb; --usd:#1f7a5a;
+  --r:14px; --shadow:0 1px 3px rgba(20,24,31,.06),0 6px 20px rgba(20,24,31,.05);
+  --font-d:"Fraunces",Georgia,serif; --font-b:"Instrument Sans",system-ui,sans-serif;
+  --c-viajes:#d4a53a; --c-ropa:#c2556b; --c-salidas:#e0894a; --c-super:#3b82c4;
+  --c-salud:#cf6f8a; --c-transp:#4aa3a0; --c-compras:#7a6fc0; --c-susc:#8a8f98;
+  --c-cafe:#a9772f; --c-belleza:#b07d56; --c-otros:#b9bdc2;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#15181d; --surface:#1e222a; --surface-2:#222732; --fg:#eceef2; --muted:#9aa2b0;
+  --line:#2c313b; --accent:#b49bdd; --accent-soft:#2a2340; --gold:#d9ad5e;
+  --good:#6fd6a8; --good-bg:#16352a; --bad:#f09a8f; --bad-bg:#3a211e; --usd:#6fd6a8;
+  --shadow:0 1px 3px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.35); color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#15181d; --surface:#1e222a; --surface-2:#222732; --fg:#eceef2; --muted:#9aa2b0;
+  --line:#2c313b; --accent:#b49bdd; --accent-soft:#2a2340; --gold:#d9ad5e;
+  --good:#6fd6a8; --good-bg:#16352a; --bad:#f09a8f; --bad-bg:#3a211e; --usd:#6fd6a8;
+  --shadow:0 1px 3px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.35); color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-b);line-height:1.45;margin:0}
+.wrap{max-width:1040px;margin:0 auto;padding-inline:16px;padding-block:0 48px}
+h1,h2,h3{text-wrap:balance;margin:0}
+.num{font-variant-numeric:tabular-nums}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.head-row{max-width:1040px;margin:0 auto;padding:14px 16px 0;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
+.brand{font-family:var(--font-d);font-weight:600;font-size:1.3rem}
+.brand .dot{color:var(--accent)}
+.sub{color:var(--muted);font-size:.82rem}
+.ingreso-chip{margin-left:auto;font-size:.78rem;color:var(--muted);white-space:nowrap}
+.ingreso-chip b{color:var(--fg);font-variant-numeric:tabular-nums}
+.tabs{max-width:1040px;margin:0 auto;padding:10px 16px 0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--muted);font-family:inherit;font-size:.9rem;font-weight:600;padding:8px 15px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.tab[aria-selected="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+:root[data-theme="dark"] .tab[aria-selected="true"]{color:#15181d}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tab[aria-selected="true"]{color:#15181d}}
+.tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+main{margin-top:20px}
+.banner{background:var(--accent-soft);border:1px solid var(--accent);border-radius:12px;padding:11px 14px;font-size:.84rem;margin-bottom:16px}
+.banner b{color:var(--accent)}
+section.month{display:none}
+section.month.active{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:.4}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){section.month.active{animation:none}.bar span,.row .barwrap span{transition:none}}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media(max-width:760px){.tiles{grid-template-columns:repeat(2,1fr)}}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:15px 16px;box-shadow:var(--shadow)}
+.tile.hero{grid-column:span 2;background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 70%,var(--gold)));border:none;color:#fff}
+:root[data-theme="dark"] .tile.hero,:root:not([data-theme="light"]) .tile.hero{color:#15181d}
+@media(max-width:760px){.tile.hero{grid-column:span 2}}
+.tile .k{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;font-weight:600;opacity:.85}
+.tile .v{font-family:var(--font-d);font-size:1.5rem;font-weight:600;margin-top:5px;font-variant-numeric:tabular-nums;line-height:1.1}
+.tile.hero .v{font-size:1.9rem}
+.tile .d{font-size:.77rem;margin-top:4px;opacity:.8}
+.tile .v.bad{color:var(--bad)}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:13px 15px;box-shadow:var(--shadow);font-size:.9rem}
+.flow .op{color:var(--muted);font-weight:600}
+.flow .it{font-variant-numeric:tabular-nums}
+.flow .it small{display:block;color:var(--muted);font-size:.72rem;font-weight:400}
+.flow .res{font-family:var(--font-d);font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+@media(max-width:820px){.cols{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px 17px;box-shadow:var(--shadow)}
+.card h3{font-family:var(--font-d);font-size:1.08rem;font-weight:600;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.card h3 .tot{font-family:var(--font-b);font-size:.9rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.card .lead{font-size:.8rem;color:var(--muted);margin:2px 0 12px}
+.catrow{border-bottom:1px solid transparent}
+.catrow summary{list-style:none;display:grid;grid-template-columns:15px 108px 1fr auto;align-items:center;gap:10px;cursor:pointer;padding:3px 0;border-radius:6px}
+.catrow summary::-webkit-details-marker{display:none}
+.catrow summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.catrow summary:hover{background:var(--surface-2)}
+.caret{width:6px;height:6px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .15s;margin-left:3px}
+.catrow[open] .caret{transform:rotate(45deg)}
+.lbl{font-size:.82rem;display:flex;align-items:center;gap:7px;min-width:0}
+.lbl .dot{width:9px;height:9px;border-radius:3px;flex:none}
+.lbl .txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar{height:16px;background:var(--surface-2);border-radius:6px;overflow:hidden;min-width:0}
+.bar span{display:block;height:100%;border-radius:6px;transition:width .5s cubic-bezier(.4,0,.2,1)}
+.amt{font-size:.82rem;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.amt .pct{color:var(--muted);font-size:.72rem;margin-left:5px}
+.subitems{padding:3px 0 9px 32px;display:flex;flex-direction:column;gap:5px}
+.subrow{display:flex;justify-content:space-between;gap:12px;font-size:.8rem;color:var(--muted);min-width:0}
+.subrow .sc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.subrow .sm{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:760px){.catrow summary{grid-template-columns:15px 90px 1fr auto}}
+.kv{display:flex;flex-direction:column;gap:9px}
+.kv .r{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:.88rem;padding-bottom:9px;border-bottom:1px solid var(--line)}
+.kv .r:last-child{border-bottom:none;padding-bottom:0}
+.kv .r .lab{color:var(--muted)}
+.kv .r .val{font-variant-numeric:tabular-nums;font-weight:600}
+.kv .r .val.usd{color:var(--usd)}
+.usdbox{margin-top:12px;background:var(--good-bg);border-radius:10px;padding:11px 13px;font-size:.84rem}
+.usdbox b{font-variant-numeric:tabular-nums;color:var(--usd)}
+.proj{background:var(--accent-soft);border:1px solid var(--accent);border-radius:var(--r);padding:15px 17px;margin-top:16px}
+.proj-h{font-family:var(--font-d);font-weight:600;font-size:1.08rem;color:var(--accent)}
+.proj-lead{font-size:.85rem;margin:4px 0 11px}
+.proj-lead b{font-variant-numeric:tabular-nums}
+.proj .big{font-family:var(--font-d);font-size:1.6rem;font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums}
+.proj-note{font-size:.8rem;color:var(--muted);margin-top:10px}
+.proj-note b{font-variant-numeric:tabular-nums;color:var(--fg)}
+ul.ins{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-direction:column;gap:9px}
+ul.ins li{font-size:.86rem;padding-left:20px;position:relative}
+ul.ins li::before{content:"";position:absolute;left:4px;top:7px;width:7px;height:7px;border-radius:2px;background:var(--accent)}
+ul.ins li.good::before{background:var(--good)} ul.ins li.warn::before{background:var(--gold)}
+ul.ins b{font-variant-numeric:tabular-nums}
+.note{font-size:.78rem;color:var(--muted);margin-top:14px;padding:11px 13px;background:var(--surface-2);border:1px dashed var(--line);border-radius:10px}
+.annual-bars{display:flex;flex-direction:column;gap:13px;margin-top:6px}
+.ab{display:grid;grid-template-columns:70px 1fr;gap:12px;align-items:center}
+.ab .m{font-weight:600;font-size:.9rem}
+.ab .track{background:var(--surface-2);border-radius:8px;height:30px;position:relative;overflow:hidden}
+.ab .fill{height:100%;background:linear-gradient(90deg,var(--good),color-mix(in srgb,var(--good) 65%,var(--accent)));display:flex;align-items:center;justify-content:flex-end;padding-right:10px;color:#fff;font-size:.8rem;font-variant-numeric:tabular-nums;font-weight:600;border-radius:8px;min-width:58px}
+:root[data-theme="dark"] .ab .fill,:root:not([data-theme="light"]) .ab .fill{color:#15181d}
+table.mt{width:100%;border-collapse:collapse;font-size:.84rem;margin-top:6px}
+table.mt th,table.mt td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+table.mt th:first-child,table.mt td:first-child{text-align:left}
+table.mt th{color:var(--muted);font-weight:600;font-size:.74rem;text-transform:uppercase;letter-spacing:.05em}
+.tbl-scroll{overflow-x:auto}
+.sec-h{font-size:.82rem;color:var(--muted);font-weight:600;margin:18px 2px 8px}
+</style>
+
+<header class="top">
+  <div class="head-row">
+    <div class="brand">Mis Finanzas <span class="dot">·</span> Dolores</div>
+    <div class="sub">Gastos personales · lo que me queda · ahorro</div>
+    <div class="ingreso-chip">Ingreso: <b>$3.100.000</b>/mes</div>
+  </div>
+  <div class="tabs" id="tabs" role="tablist"></div>
+</header>
+<main class="wrap" id="main"></main>
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Instrument+Sans:wght@400;500;600&display=swap">
+<script>
+const DATA = {
+  ingreso:3100000,
+  aporteComun:1000000,
+  meses:[
+    { id:"ej", nombre:"Ejemplo", ejemplo:true, ingreso:3100000, aporte:1000000, usdAhorro:5000,
+      gastos:[
+        {c:"Zara / ropa","cat":"Ropa",m:120000},
+        {c:"Salidas y restaurantes","cat":"Salidas",m:95000},
+        {c:"Farmacia","cat":"Salud",m:30000},
+        {c:"MercadoLibre (compras)","cat":"Compras",m:45000},
+        {c:"Spotify + apps","cat":"Suscripciones",m:15000},
+        {c:"Uber / transporte","cat":"Transporte",m:25000},
+        {c:"Peluquería","cat":"Belleza",m:40000},
+      ],
+      usd:[ {c:"Viaje (hotel + varios)",u:450} ],
+      ahorro:[ {c:"Fondo Super Ahorro (Santander)",m:1200000}, {c:"Dólares comprados","u":1000} ],
+    },
+  ]
+};
+
+const CAT_COLOR={Viajes:"#d4a53a",Ropa:"#c2556b",Salidas:"#e0894a",Supermercado:"#3b82c4",
+  Salud:"#cf6f8a",Transporte:"#4aa3a0",Compras:"#7a6fc0",Suscripciones:"#8a8f98",
+  Cafecito:"#a9772f",Belleza:"#b07d56",Otros:"#b9bdc2"};
+
+const nf=new Intl.NumberFormat("es-AR",{maximumFractionDigits:0});
+const money=n=>"$"+nf.format(Math.round(n));
+const usd=n=>"U$S "+nf.format(Math.round(n));
+const pct=(n,d)=>d?Math.round(n/d*1000)/10:0;
+const sum=a=>a.reduce((s,x)=>s+x,0);
+const gastosMes=m=>sum(m.gastos.map(x=>x.m));
+const unicoMes=m=>sum(m.gastos.filter(x=>x.uni).map(x=>x.m));
+const quedaMes=m=>m.ingreso-m.aporte-gastosMes(m);
+const baseGasto=()=>sum(DATA.meses.filter(x=>!x.ejemplo).map(m=>gastosMes(m)-unicoMes(m)))/Math.max(DATA.meses.filter(x=>!x.ejemplo).length,1);
+
+function aggCat(items){const o={};items.forEach(i=>o[i.cat]=(o[i.cat]||0)+i.m);
+  return Object.entries(o).map(([k,v])=>({k,v})).sort((a,b)=>b.v-a.v);}
+function catAccordion(items,total){
+  const groups={};items.forEach(i=>{(groups[i.cat]=groups[i.cat]||[]).push(i);});
+  const order=Object.keys(groups).sort((a,b)=>sum(groups[b].map(x=>x.m))-sum(groups[a].map(x=>x.m)));
+  const max=Math.max(...order.map(k=>sum(groups[k].map(x=>x.m))),1);
+  return order.map(k=>{
+    const its=groups[k].slice().sort((a,b)=>b.m-a.m);
+    const v=sum(its.map(x=>x.m)), col=CAT_COLOR[k]||"#b9bdc2";
+    const sub=its.map(it=>`<div class="subrow"><span class="sc">${it.c}</span><span class="sm">${money(it.m)} <span class="pct" style="color:var(--muted)">${pct(it.m,v)}%</span></span></div>`).join("");
+    return `<details class="catrow"><summary><span class="caret"></span>
+      <span class="lbl"><span class="dot" style="background:${col}"></span><span class="txt" title="${k}">${k}</span></span>
+      <span class="bar"><span style="width:${Math.max(v/max*100,2)}%;background:${col}"></span></span>
+      <span class="amt">${money(v)}<span class="pct">${pct(v,total)}%</span></span></summary>
+      <div class="subitems">${sub}</div></details>`;
+  }).join("");
+}
+
+function monthHTML(m){
+  const gastos=gastosMes(m), queda=quedaMes(m);
+  const ahorroArs=sum((m.ahorro||[]).filter(x=>x.m).map(x=>x.m));
+  const ahorroUsd=sum((m.ahorro||[]).filter(x=>x.u).map(x=>x.u));
+  const usdGasto=sum((m.usd||[]).map(x=>x.u));
+  const cats=aggCat(m.gastos);
+  const baseG=baseGasto();
+  const quedaProy=m.ingreso-m.aporte-baseG;
+
+  const ins=[];
+  ins.push(`De tu ingreso de <b>${money(m.ingreso)}</b>, el aporte a la pareja (<b>${money(m.aporte)}</b>) y tus gastos (<b>${money(gastos)}</b>) te dejan <b>${money(queda)}</b> libres.`);
+  if(cats[0]) ins.push(`Tu gasto personal más alto fue <b>${cats[0].k}</b>: <b>${money(cats[0].v)}</b>.`);
+  if(ahorroArs||ahorroUsd) ins.push({cls:"good",html:`Este mes ahorraste/invertiste <b>${money(ahorroArs)}</b>${ahorroUsd?` + <b>${usd(ahorroUsd)}</b>`:""}.`});
+
+  return `<section class="month" id="m-${m.id}" role="tabpanel">
+    ${m.ejemplo?`<div class="banner">👋 Estos son <b>números de ejemplo</b> para que veas el formato. Mandame tu <b>Visa 4481 + Mercado Pago + Allaria+</b> de un mes y lo reemplazo por lo tuyo real.</div>`:""}
+    <div class="tiles">
+      <div class="tile hero"><div class="k">Me queda (libre)</div><div class="v">${money(queda)}</div>
+        <div class="d">después de aportar y gastar</div></div>
+      <div class="tile"><div class="k">Ingreso</div><div class="v">${money(m.ingreso)}</div><div class="d">neto en mano</div></div>
+      <div class="tile"><div class="k">Gastos personales</div><div class="v">${money(gastos)}</div><div class="d">Visa + MP + Allaria</div></div>
+    </div>
+
+    <div class="flow">
+      <span class="it">${money(m.ingreso)}<small>ingreso</small></span><span class="op">−</span>
+      <span class="it">${money(m.aporte)}<small>aporte pareja</small></span><span class="op">−</span>
+      <span class="it">${money(gastos)}<small>gastos</small></span><span class="op">=</span>
+      <span class="res">${money(queda)} <small style="font-weight:400;color:var(--muted)">libre</small></span>
+    </div>
+
+    <div class="cols">
+      <div class="card">
+        <h3>En qué gasté <span class="tot num">${money(gastos)}</span></h3>
+        <p class="lead">Tus gastos personales por categoría. Tocá la flechita para el detalle.</p>
+        <div class="kv" style="display:block"><div class="bars" style="display:flex;flex-direction:column;gap:9px">${catAccordion(m.gastos,gastos)}</div></div>
+      </div>
+      <div class="card">
+        <h3>Ahorro e inversión</h3>
+        <p class="lead">Lo que guardaste este mes.</p>
+        <div class="kv">
+          ${(m.ahorro||[]).map(a=>`<div class="r"><span class="lab">${a.c}</span><span class="val ${a.u?"usd":""}">${a.u?usd(a.u):money(a.m)}</span></div>`).join("")||'<div class="r"><span class="lab">Sin datos de ahorro</span><span class="val">—</span></div>'}
+        </div>
+        <div class="usdbox">💵 <b>Dólares</b> — gastaste <b>${usd(usdGasto)}</b> este mes${m.usdAhorro?` · ahorros en USD: <b>${usd(m.usdAhorro)}</b>`:""}. Los dólares se tratan aparte (salen de tus ahorros en USD, no de los pesos).</div>
+      </div>
+    </div>
+
+    <div class="proj">
+      <div class="proj-h">💡 El mes que viene</div>
+      ${m.ejemplo?`<div class="proj-lead">Cuando cargue meses reales, acá vas a ver cuánto te va a quedar libre el mes que viene, usando tu <b>gasto recurrente promedio</b> (sin gastos únicos como un viaje).</div>`:`<div class="proj-lead">Con tu gasto recurrente promedio (<b>${money(baseG)}</b>) y el aporte a la pareja, el mes que viene te quedarían libres aprox:</div><div class="big">${money(quedaProy)}</div>`}
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h3>Para pensar</h3>
+      <ul class="ins">${ins.map(i=>typeof i==="string"?`<li>${i}</li>`:`<li class="${i.cls}">${i.html}</li>`).join("")}</ul>
+      <div class="note">Mandame cada mes tu Visa 4481 + Mercado Pago + Allaria+ (PDF, capturas o texto) y lo cargo. Separo pesos y dólares, y marco los gastos únicos para que no te pida ahorrar de menos por un viaje puntual.</div>
+    </div>
+  </section>`;
+}
+
+function annualHTML(){
+  const reales=DATA.meses.filter(x=>!x.ejemplo);
+  const ingTot=DATA.ingreso;
+  const bars=(reales.length?reales:DATA.meses).map(m=>{const q=quedaMes(m);const max=Math.max(...(reales.length?reales:DATA.meses).map(quedaMes),1);
+    return `<div class="ab"><div class="m">${m.nombre.split(" ")[0]}</div><div class="track"><div class="fill" style="width:${Math.max(q/max*100,12)}%">${money(q)}</div></div></div>`;}).join("");
+  return `<section class="month" id="m-anual" role="tabpanel">
+    <div class="card"><h3>Lo que me queda, mes a mes</h3>
+      <p class="lead">Ingreso − aporte a la pareja − gastos personales. Cuanto más alto, más ahorrás.</p>
+      <div class="annual-bars">${bars}</div>
+      ${reales.length?"":'<div class="note">Todavía no hay meses reales cargados: esto se llena cuando me mandes tus resúmenes.</div>'}</div>
+  </section>`;
+}
+
+const main=document.getElementById("main"), tabs=document.getElementById("tabs");
+main.innerHTML=DATA.meses.map(monthHTML).join("")+annualHTML();
+const tabDefs=[...DATA.meses.map(m=>({id:m.id,label:m.nombre.split(" ")[0]})),{id:"anual",label:"Resumen"}];
+tabs.innerHTML=tabDefs.map(t=>`<button class="tab" role="tab" data-id="${t.id}" aria-selected="false">${t.label}</button>`).join("");
+function show(id){
+  document.querySelectorAll("section.month").forEach(s=>s.classList.toggle("active",s.id==="m-"+id));
+  document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.id===id));
+  try{localStorage.setItem("mf-tab",id)}catch(e){}
+  if(location.hash.slice(1)!==id) history.replaceState(null,"","#"+id);
+}
+tabs.addEventListener("click",e=>{const b=e.target.closest(".tab");if(b)show(b.dataset.id);});
+let start=location.hash.slice(1);const valid=tabDefs.map(t=>t.id);
+if(!valid.includes(start)){try{start=localStorage.getItem("mf-tab")}catch(e){}}
+if(!valid.includes(start)) start=DATA.meses[0].id;
+show(start);
+</script>
